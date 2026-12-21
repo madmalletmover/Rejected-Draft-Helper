@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rejected Draft battle simulator</title>
+    <style>
+      :root {
+        --bg: #fbfaf7;
+        --panel: #fff;
+        --fg: #1d1d1f;
+        --muted: #6b6b72;
+        --grid: #e3e1db;
+        --border: #d8d5cc;
+        --win: #2a9d8f;
+        --lose: #d1495b;
+        --losetext: #a24a54;
+        --goodtext: #1f7a6f;
+        --midtext: #8a6100;
+        --goodfill: #2a9d8f;
+        --midfill: #d9a43a;
+        --badfill: #d1495b;
+        --losetint: rgba(209, 73, 91, 0.07);
+        --cap: #9a9aa3;
+        --accent: #3b5bdb;
+        --warn: #9a6700;
+        --warnbg: #fff4d6;
+        --errbg: #fde8ea;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root[data-theme="system"] {
+          --bg: #17171a;
+          --panel: #222226;
+          --fg: #ececf0;
+          --muted: #9a9aa6;
+          --grid: #34343a;
+          --border: #3a3a42;
+          --win: #4cc9b0;
+          --lose: #ff7a8a;
+          --losetext: #d49aa1;
+          --goodtext: #7cc9b8;
+          --midtext: #e0b866;
+          --goodfill: #3a9c8d;
+          --midfill: #c99a3e;
+          --badfill: #c9606c;
+          --losetint: rgba(255, 122, 138, 0.08);
+          --cap: #8a8a96;
+          --accent: #8ea2ff;
+          --warn: #f0c36a;
+          --warnbg: #3a3220;
+          --errbg: #40232a;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #17171a;
+        --panel: #222226;
+        --fg: #ececf0;
+        --muted: #9a9aa6;
+        --grid: #34343a;
+        --border: #3a3a42;
+        --win: #4cc9b0;
+        --lose: #ff7a8a;
+        --losetext: #d49aa1;
+        --goodtext: #7cc9b8;
+        --midtext: #e0b866;
+        --goodfill: #3a9c8d;
+        --midfill: #c99a3e;
+        --badfill: #c9606c;
+        --losetint: rgba(255, 122, 138, 0.08);
+        --cap: #8a8a96;
+        --accent: #8ea2ff;
+        --warn: #f0c36a;
+        --warnbg: #3a3220;
+        --errbg: #40232a;
+      }
+      :root {
+        color-scheme: light dark;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          14px/1.45 system-ui,
+          sans-serif;
+      }
+      header {
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        gap: 16px;
+        align-items: baseline;
+        flex-wrap: wrap;
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0;
+      }
+      h2 {
+        font-size: 14px;
+        margin: 0 0 8px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .small {
+        font-size: 12px;
+      }
+      details.how {
+        display: inline;
+      }
+      details.how summary {
+        display: inline;
+        cursor: pointer;
+        color: var(--accent);
+      }
+      details.how[open] summary {
+        display: block;
+      }
+      .good {
+        color: var(--goodtext);
+      }
+      .mid {
+        color: var(--midtext);
+      }
+      .bad {
+        color: var(--losetext);
+      }
+      .bar {
+        height: 8px;
+        background: var(--grid);
+        border-radius: 4px;
+        width: 200px;
+        max-width: 100%;
+      }
+      .bar > i {
+        display: block;
+        height: 100%;
+        border-radius: 4px;
+        background: var(--accent);
+      }
+      .bar > i.good {
+        background: var(--goodfill);
+      }
+      .bar > i.mid {
+        background: var(--midfill);
+      }
+      .bar > i.bad {
+        background: var(--badfill);
+      }
+      table.ms {
+        width: auto;
+      }
+      table.ms td {
+        border: 0;
+        padding: 4px 10px 4px 0;
+        white-space: nowrap;
+      }
+      tr.no td {
+        color: var(--losetext);
+        background: var(--losetint);
+      }
+      tr.no td .muted {
+        color: inherit;
+        opacity: 0.8;
+      }
+      .sr {
+        position: absolute;
+        left: -9999px;
+      }
+      nav#tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 10px 20px 0;
+        border-bottom: 1px solid var(--border);
+      }
+      nav#tabs button {
+        background: transparent;
+        border: 1px solid transparent;
+        border-bottom: 0;
+        border-radius: 8px 8px 0 0;
+        padding: 10px 16px;
+        min-height: 44px;
+        font-weight: 500;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      nav#tabs button[aria-selected="true"] {
+        background: var(--panel);
+        border-color: var(--border);
+        color: var(--fg, inherit);
+        font-weight: 700;
+      }
+      body[data-tab="fight"]
+        [data-tab]:not([data-tab="fight"]):not([data-tab="all"]),
+      body[data-tab="run"]
+        [data-tab]:not([data-tab="run"]):not([data-tab="all"]),
+      body[data-tab="next"]
+        [data-tab]:not([data-tab="next"]):not([data-tab="all"]),
+      body[data-tab="edit"]
+        [data-tab]:not([data-tab="edit"]):not([data-tab="all"]),
+      body[data-tab="notes"]
+        [data-tab]:not([data-tab="notes"]):not([data-tab="all"]) {
+        display: none;
+      }
+      .seg {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+        font-size: 0.9em;
+      }
+      .seg label {
+        display: inline-flex;
+        gap: 5px;
+        align-items: center;
+        margin: 0;
+        cursor: pointer;
+      }
+      .seg input {
+        width: auto;
+        margin: 0;
+      }
+      #sketchBox {
+        height: 200px;
+        min-height: 110px;
+        max-height: 480px;
+        resize: vertical;
+        overflow: hidden;
+        border-radius: 6px;
+      }
+      #sketchBox select {
+        height: 100%;
+        width: 100%;
+        box-sizing: border-box;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        gap: 16px;
+        padding: 16px 20px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 14px;
+        margin-bottom: 16px;
+      }
+      label {
+        display: block;
+        margin: 8px 0 2px;
+        font-weight: 600;
+        font-size: 12px;
+      }
+      input[type="text"],
+      input[type="number"],
+      select {
+        width: 100%;
+        padding: 6px 8px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--bg);
+        color: var(--fg);
+        font: inherit;
+      }
+      button {
+        padding: 7px 14px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--panel);
+        color: var(--fg);
+        font: inherit;
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      #drop {
+        border: 2px dashed var(--border);
+        border-radius: 8px;
+        padding: 14px;
+        text-align: center;
+      }
+      #drop.over {
+        border-color: var(--accent);
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      .row > * {
+        flex: 1;
+      }
+      .msg {
+        padding: 8px 10px;
+        border-radius: 6px;
+        margin-top: 8px;
+        font-size: 13px;
+      }
+      .msg.warn {
+        background: var(--warnbg);
+        color: var(--warn);
+      }
+      .msg.err {
+        background: var(--errbg);
+        color: var(--lose);
+      }
+      progress {
+        width: 100%;
+        height: 10px;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      @media (max-width: 1100px) {
+        .grid2 {
+          grid-template-columns: 1fr;
+        }
+      }
+      canvas {
+        width: 100%;
+        height: 210px;
+        display: block;
+      }
+      .big {
+        font-size: 30px;
+        font-weight: 700;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        text-align: left;
+        padding: 3px 6px;
+        border-bottom: 1px solid var(--grid);
+        font-size: 13px;
+      }
+      td input {
+        padding: 3px 6px;
+      }
+      #statsTable {
+        max-height: 340px;
+        overflow: auto;
+      }
+      ul {
+        margin: 6px 0 0 18px;
+        padding: 0;
+      }
+      select[size] {
+        height: 150px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Rejected Draft battle simulator</h1>
+      <span class="muted small" id="versionLine"></span>
+      <label class="small muted" style="margin-left: auto"
+        >Theme
+        <select id="theme">
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+          <option value="system">Match system</option>
+        </select></label
+      >
+      <label class="small muted"
+        >Numbers
+        <select id="numfmt"></select
+      ></label>
+      <span class="muted small"
+        >Personal use. Runs offline. Never writes to your game or save
+        folders.</span
+      >
+    </header>
+    <nav id="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-go="fight">Fight</button>
+      <button role="tab" data-go="run">This run</button>
+      <button role="tab" data-go="next">Next redraw</button>
+      <button role="tab" data-go="edit">Edit and compare</button>
+      <button role="tab" data-go="notes">Notes</button>
+    </nav>
+    <main>
+      <div>
+        <section data-tab="all">
+          <h2>1. Your save</h2>
+          <div id="drop">
+            Drop a <code>slot-N.json</code> here<br /><span class="muted small"
+              >or</span
+            ><br /><button id="pickBtn">Choose save file…</button>
+            <button
+              id="reimportBtn"
+              disabled
+              title="Reads the same file again, after the game has saved"
+            >
+              Re-import
+            </button>
+            <input
+              type="file"
+              id="file"
+              accept=".json,application/json,text/plain"
+              hidden
+            />
+            <div class="muted small" style="margin-top: 6px">
+              Saves live in <code>%APPDATA%\Rejected Draft\saves\steam\</code>
+            </div>
+          </div>
+          <div id="saveInfo" class="small" style="margin-top: 8px"></div>
+          <div id="saveMsgs"></div>
+        </section>
+        <section data-tab="fight">
+          <h2>2. Enemy sketch</h2>
+          <div class="seg" role="radiogroup" aria-label="Which enemies to list">
+            <label
+              ><input type="radio" name="scope" value="all" checked /> All
+              enemies</label
+            >
+            <label
+              ><input type="radio" name="scope" value="run" /> This run only
+              <span id="scopeCount" class="muted"></span
+            ></label>
+          </div>
+          <label for="filter">Search</label
+          ><input
+            type="text"
+            id="filter"
+            placeholder="name or id"
+            autocomplete="off"
+          />
+          <label for="sketch">Sketch</label>
+          <div id="sketchBox">
+            <select id="sketch" size="8"></select>
+          </div>
+          <div id="sketchInfo" class="small" style="margin-top: 8px"></div>
+        </section>
+        <section data-tab="fight">
+          <h2>3. Run</h2>
+          <div class="row">
+            <div>
+              <label for="iters">Fights to simulate</label
+              ><input
+                type="number"
+                id="iters"
+                value="10000"
+                min="1"
+                step="1000"
+              />
+            </div>
+            <div>
+              <label for="capMin">Stalemate cap (min of fight time)</label
+              ><input type="number" id="capMin" value="60" min="1" />
+            </div>
+          </div>
+          <label style="font-weight: 400"
+            ><input type="checkbox" id="flow" /> Start the fight right after a
+            win (flow state)</label
+          >
+          <details style="margin: 8px 0">
+            <summary>More options (retry gap, seed, precise eraser)</summary>
+            <div class="row">
+              <div>
+                <label for="gapSec">Retry gap after a loss (s)</label
+                ><input type="number" id="gapSec" value="0" min="0" />
+              </div>
+              <div>
+                <label for="seed">Seed</label
+                ><input type="number" id="seed" value="1" />
+              </div>
+            </div>
+            <div class="muted small" style="margin: 6px 0">
+              Retry gap only changes the “time until first win” estimate.
+              <details class="how">
+                <summary>more</summary>
+                On import it is set to your save's death recovery time (the game
+                restarts a lost fight automatically when that cooldown ends).
+              </details>
+            </div>
+
+            <div class="row" style="margin: 6px 0">
+              <div>
+                <label for="eraser">Precise eraser on this sketch</label>
+                <select id="eraser">
+                  <option value="">As in my save</option>
+                  <option value="on">Use the eraser on it</option>
+                  <option value="off">Pretend it is not erased</option>
+                </select>
+              </div>
+              <div class="small" id="eraserNote" style="align-self: end"></div>
+            </div>
+          </details>
+          <details style="margin: 6px 0">
+            <summary>
+              Start like a chained fight (auto-challenge / auto-advance)
+            </summary>
+            <div class="muted small" style="margin: 6px 0">
+              In a chain the game starts each fight with the HP and the
+              buffs/debuffs you had when the last fight ended (if you survived),
+              and your enemy starts clean.
+              <details class="how">
+                <summary>more</summary>
+                Without this section every simulated fight starts fresh. Used by
+                the single-sketch run, the what-if table and the log check.
+              </details>
+            </div>
+            <div class="row">
+              <div>
+                <label for="chainFrom">Previous fights were against</label>
+                <select id="chainFrom">
+                  <option value="">(no chain)</option>
+                </select>
+              </div>
+              <div>
+                <label for="chainWins">…and won, this many in a row</label>
+                <input
+                  type="number"
+                  id="chainWins"
+                  value="0"
+                  min="0"
+                  max="50"
+                  step="1"
+                />
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <label for="startStatuses"
+                  >Or type the buffs/debuffs you start with</label
+                >
+                <input
+                  type="text"
+                  id="startStatuses"
+                  placeholder="e.g. Haste 36, Plague 14"
+                />
+              </div>
+              <div>
+                <label for="startHp">Start HP (% of max, blank = full)</label>
+                <input
+                  type="number"
+                  id="startHp"
+                  min="0.0001"
+                  max="100"
+                  step="any"
+                />
+              </div>
+            </div>
+            <div class="small" id="startNote"></div>
+          </details>
+          <label
+            style="font-weight: 400"
+            title="Gives you the combined rewards of every other unmaxed sketch in this run, as if you had maxed them all except the one you are fighting, including ones you cannot beat."
+            ><input type="checkbox" id="othersMaxed" /> Add the rewards of every
+            other sketch in this run, as if I had maxed them all except this
+            one</label
+          >
+          <label style="font-weight: 400" for="othersSpend"
+            >…and spend their currency on shop upgrades: </label
+          ><select id="othersSpend">
+            <option value="auto" selected>
+              buy the upgrades I have set to auto-buy (as the game would)
+            </option>
+            <option value="all">buy any unlocked upgrade</option>
+            <option value="none">don't buy anything</option>
+          </select>
+          <label
+            style="font-weight: 400; display: block"
+            title="Tests each other sketch (with the stats you would have after maxing the ones already counted) and leaves out the ones you cannot beat, like a sketch that beats you every time."
+            ><input type="checkbox" id="othersBeatable" checked /> …but only
+            count sketches I can actually beat, at a win chance of
+            <select id="othersBar">
+              <option value="0.001">any win at all</option>
+              <option value="0.01" selected>1% or more</option>
+              <option value="0.1">10% or more</option>
+              <option value="0.5">50% or more</option>
+              <option value="0.9">90% or more</option>
+            </select>
+            (100 fights each)</label
+          >
+          <div class="row" style="margin-top: 8px">
+            <button class="primary" id="runBtn" disabled>Run</button
+            ><button id="stopBtn" disabled>Stop</button>
+          </div>
+          <progress
+            id="prog"
+            value="0"
+            max="1"
+            style="margin-top: 10px"
+          ></progress>
+          <div class="small muted" id="progText"></div>
+          <div id="othersNote"></div>
+          <div id="runMsgs"></div>
+        </section>
+      </div>
+      <div>
+        <section data-tab="fight">
+          <h2>Result</h2>
+          <div class="big" id="headline">–</div>
+          <div class="muted" id="headlineSub">Import a save and press Run.</div>
+        </section>
+        <section data-tab="fight">
+          <h2>Time to victory</h2>
+          <div id="eta" class="small muted">–</div>
+        </section>
+        <div class="grid2" data-tab="fight">
+          <section data-tab="fight">
+            <h2>Won / lost</h2>
+            <canvas id="cWinLose"></canvas>
+          </section>
+          <section data-tab="fight">
+            <h2>Does more fights change the answer?</h2>
+            <canvas id="cConv"></canvas>
+          </section>
+          <section data-tab="fight">
+            <h2>How long fights last</h2>
+            <canvas id="cLen"></canvas>
+          </section>
+          <section data-tab="fight">
+            <h2>HP left when you win</h2>
+            <canvas id="cHp"></canvas>
+          </section>
+        </div>
+        <section data-tab="fight">
+          <h2>What should I upgrade?</h2>
+          <div class="muted small" style="margin: 0 0 6px">
+            Re-runs the chosen enemy once per stat with that stat multiplied,
+            using the same random seeds each time, and ranks what helps most (by
+            win chance, or by how much of the enemy's HP you remove when you
+            almost never win).
+            <details class="how">
+              <summary>more</summary>
+              Uses your sketch, iterations cap and any overrides above. The
+              starting selection is just a common set; tick whatever you care
+              about.
+            </details>
+          </div>
+          <div class="row">
+            <div>
+              <label for="wiFactor">Multiply by</label
+              ><input
+                type="number"
+                id="wiFactor"
+                value="1.1"
+                step="0.05"
+                min="0.01"
+              />
+            </div>
+            <div>
+              <label for="wiIters">Fights per stat</label
+              ><input
+                type="number"
+                id="wiIters"
+                value="500"
+                min="1"
+                step="100"
+              />
+            </div>
+            <div style="align-self: end">
+              <button class="primary" id="wiRun" disabled>Run what-if</button>
+            </div>
+          </div>
+          <div
+            id="wiStats"
+            class="small"
+            style="margin: 8px 0; columns: 3 150px"
+          ></div>
+          <progress id="wiProg" value="0" max="1"></progress>
+          <span class="small muted" id="wiText"></span>
+          <div id="wiOut"></div>
+        </section>
+        <section data-tab="run" id="msSec">
+          <h2>Milestone planner: how close is the next concept milestone?</h2>
+          <p class="muted small" style="margin: 0 0 6px">
+            Total earned this run vs the next milestone, killing what you can
+            beat. Passive production is not counted.
+          </p>
+          <div class="row">
+            <div>
+              <label for="msCur">Currency</label>
+              <select id="msCur">
+                <option>Wax</option>
+                <option>Charcoal</option>
+                <option>Coffee</option>
+                <option>Ink</option>
+                <option>Marker</option>
+                <option>Acrylic</option>
+                <option>Spray</option>
+                <option>Photon</option>
+                <option>Gold Leaf</option>
+                <option>Graphite</option>
+              </select>
+            </div>
+            <div>
+              <label for="msFights">Fights per sketch (accuracy)</label>
+              <input
+                type="number"
+                id="msFights"
+                value="20"
+                min="10"
+                step="10"
+              />
+            </div>
+          </div>
+          <div style="margin-top: 8px">
+            <button id="msRun" disabled>Check the milestone</button>
+            <button id="msStop" disabled>Stop</button>
+            <progress
+              id="msProg"
+              value="0"
+              max="1"
+              style="display: none"
+            ></progress>
+          </div>
+          <span class="small muted" id="msText"></span>
+          <div id="msOut"></div>
+        </section>
+        <section data-tab="run">
+          <h2>What can I kill in this run?</h2>
+          <div class="muted small" style="margin: 0 0 6px">
+            Reads the current run from your save: the sketches in this redraw
+            that are not maxed yet.
+            <details class="how">
+              <summary>more</summary>
+              Your stats already include the rewards of every sketch you have
+              maxed. This tests each unmaxed sketch with those stats, then
+              "maxes" the ones you can beat (using the game's own reward code,
+              so boosts, the stat multiplier and glossary unlocks all apply) and
+              tests the rest again with the combined rewards, round after round,
+              until nothing new opens up. It assumes you actually collect all
+              the remaining victories of each sketch; how long that takes is not
+              modelled, and currency rewards (which buy shop upgrades) are not
+              applied.
+            </details>
+          </div>
+          <div class="row">
+            <div>
+              <label for="planFights">Fights per test</label
+              ><input
+                type="number"
+                id="planFights"
+                value="300"
+                min="50"
+                step="50"
+              />
+            </div>
+            <div>
+              <label for="planBar"
+                >Count it as "can kill" at a win chance of</label
+              ><select id="planBar">
+                <option value="any">
+                  any win at all (1 or more in the fights tested)
+                </option>
+                <option value="0.01">
+                  1% or more (about 1 win in 100 fights)
+                </option>
+                <option value="0.1">10% or more</option>
+                <option value="0.5">50% or more</option>
+                <option value="0.9" selected>90% or more</option>
+                <option value="0.99">99% or more</option>
+              </select>
+            </div>
+            <div>
+              <label for="planSpend"
+                >Spend the currency the sketches pay on shop upgrades</label
+              ><select id="planSpend">
+                <option value="auto" selected>
+                  buy the upgrades I have set to auto-buy (as the game would)
+                </option>
+                <option value="all">buy any unlocked upgrade</option>
+                <option value="none">don't buy anything</option>
+              </select>
+            </div>
+            <div style="align-self: end">
+              <button class="primary" id="planRun" disabled>
+                Find what I can kill
+              </button>
+              <button id="planStop" disabled>Stop</button>
+            </div>
+          </div>
+          <span class="small muted" id="planText"></span>
+          <div id="planOut"></div>
+        </section>
+        <section data-tab="fight">
+          <h2>Pinned results (compare saves, upgrades, sketches)</h2>
+          <div class="muted small" style="margin: 0 0 6px">
+            Pin a finished run, then import another save, change a stat or pick
+            another sketch and pin that too.
+            <details class="how">
+              <summary>more</summary>
+              Pinned results stay until you close the page and are compared with
+              the first one.
+            </details>
+          </div>
+          <div class="row">
+            <button id="pinBtn" disabled>Pin this result</button
+            ><button id="pinClear">Clear pins</button>
+          </div>
+          <div id="pinOut"></div>
+        </section>
+        <section data-tab="run">
+          <h2>Every sketch at once</h2>
+          <div class="muted small" style="margin: 0 0 6px">
+            Runs a short batch against each sketch with your current stats (and
+            any overrides) and lists them, so you can see what to fight next.
+            <details class="how">
+              <summary>more</summary>
+              Each fight is capped at 10 minutes. Click a column to sort, or a
+              row to select that sketch above. A small batch gives rough
+              percentages; re-run a sketch above for a precise one.
+            </details>
+          </div>
+          <div class="row">
+            <div>
+              <label for="sweepIters">Fights per sketch</label
+              ><input
+                type="number"
+                id="sweepIters"
+                value="100"
+                min="10"
+                step="50"
+              />
+            </div>
+            <div>
+              <label for="sweepWho">Which sketches</label
+              ><select id="sweepWho">
+                <option value="unbeaten">Not beaten yet</option>
+                <option value="inrun">In this run, not maxed yet</option>
+                <option value="all">All of them</option>
+              </select>
+            </div>
+            <div style="align-self: end">
+              <button class="primary" id="sweepRun" disabled>Run all</button>
+              <button id="sweepStop" disabled>Stop</button>
+            </div>
+          </div>
+          <progress id="sweepProg" value="0" max="1"></progress>
+          <span class="small muted" id="sweepText"></span>
+          <div id="sweepOut"></div>
+        </section>
+        <section data-tab="edit">
+          <h2>Check against a combat log</h2>
+          <div class="muted small" style="margin: 0 0 6px">
+            Open a fight in the game's Combat Log window, copy its text and
+            paste it here.
+            <details class="how">
+              <summary>more</summary>
+              The tool simulates the same sketch from your save and shows where
+              your real fight falls: its length, the enemy's HP left, and the
+              buffs and debuffs at the end. It also checks the chances the log
+              prints against your save and the enemy numbers against the game
+              data. A log only holds the events on the page you copied, so the
+              end of the fight is what gets compared.
+            </details>
+          </div>
+          <textarea
+            id="logText"
+            rows="5"
+            style="width: 100%"
+            placeholder="Paste the combat log text here"
+          ></textarea>
+          <div class="row" style="margin-top: 6px">
+            <div>
+              <label for="logIters">Fights to simulate</label
+              ><input
+                type="number"
+                id="logIters"
+                value="1000"
+                min="100"
+                step="100"
+              />
+            </div>
+            <div style="align-self: end">
+              <button class="primary" id="logRun" disabled>Compare</button>
+            </div>
+          </div>
+          <progress id="logProg" value="0" max="1"></progress>
+          <span class="small muted" id="logTextProg"></span>
+          <div id="logOut"></div>
+          <h3 style="font-size: 13px">Read the log as a timeline</h3>
+          <div class="muted small" style="margin: 0 0 6px">
+            Puts the pasted lines in time order, one row per event, with a gap
+            before each attack.
+            <details class="how">
+              <summary>more</summary>
+              Works without a save. Paste several pages one after another:
+              events seen twice are kept once. The game itself only keeps the
+              last 500 events of a fight, so anything earlier cannot be copied
+              out of its window.
+            </details>
+          </div>
+          <div class="row">
+            <div style="align-self: end">
+              <button id="logRead">Show timeline</button>
+              <button id="logCopy">Copy as text</button>
+            </div>
+            <label style="font-weight: 400"
+              ><input type="checkbox" id="logRolls" /> chance rolls</label
+            >
+            <label style="font-weight: 400"
+              ><input type="checkbox" id="logCalcs" /> damage
+              calculations</label
+            >
+          </div>
+          <div id="logView"></div>
+        </section>
+        <section data-tab="next">
+          <h2>Next redraw: pending quintessence and guarantees</h2>
+          <div class="muted small" style="margin: 0 0 6px">
+            Redraws on a copy of your save with the game's own redraw code (your
+            pending quintessence is paid, the next run's sketches are drawn),
+            spends the quintessence on skills, clears every other sketch of that
+            run you can beat, and fights the sketch you pick.
+            <details class="how">
+              <summary>more</summary>
+              The draw is random, so it is tried on several seeded redraws. The
+              odds are "if the sketch shows up in the run": the table says how
+              often it did.
+            </details>
+          </div>
+          <div id="nrInfo" class="small muted"></div>
+          <div class="row">
+            <div>
+              <label for="nrTarget">Sketch to beat next run</label
+              ><select id="nrTarget"></select>
+            </div>
+            <div>
+              <label for="nrSamples">Redraws to try</label
+              ><input type="number" id="nrSamples" value="5" min="1" max="30" />
+            </div>
+            <div>
+              <label for="nrFights">Fights per check</label
+              ><input
+                type="number"
+                id="nrFights"
+                value="30"
+                min="10"
+                step="10"
+              />
+            </div>
+            <div>
+              <label for="nrQe">Spend my quintessence</label
+              ><select id="nrQe">
+                <option value="best">
+                  On the skills that help this sketch
+                </option>
+                <option value="game">As the game's Buy All would</option>
+                <option value="none">Don't spend it</option>
+              </select>
+            </div>
+          </div>
+          <div class="row" style="margin-top: 6px">
+            <div>
+              <label style="font-weight: 400"
+                ><input type="radio" name="nrG" value="current" checked /> Keep
+                my current guarantees</label
+              >
+              <label style="font-weight: 400"
+                ><input type="radio" name="nrG" value="rank" /> Rank the best
+                guarantee picks</label
+              >
+              <label style="font-weight: 400"
+                ><input type="radio" name="nrG" value="best" /> Find the best
+                set of guarantees</label
+              >
+            </div>
+            <div style="align-self: end">
+              <button class="primary" id="nrRun" disabled>
+                Check next redraw
+              </button>
+              <button id="nrStop" disabled>Stop</button>
+            </div>
+          </div>
+          <progress
+            id="nrProg"
+            value="0"
+            max="1"
+            style="display: none"
+          ></progress>
+          <span class="small muted" id="nrText"></span>
+          <div id="nrOut"></div>
+        </section>
+        <section data-tab="edit">
+          <h2>Edit your stats for this run</h2>
+          <p class="muted small" style="margin: 0 0 6px">
+            Type a value (e.g. <code>2.5e9</code>) to override a stat for the
+            next run only. Empty = use the save's value. Changed stats are
+            listed with the results.
+          </p>
+          <button id="resetStats">Clear all overrides</button>
+          <div id="statsTable"></div>
+        </section>
+        <section data-tab="notes">
+          <h2>Not simulated / limits</h2>
+          <ul id="limits"></ul>
+        </section>
+        <section data-tab="notes">
+          <h2>What's new</h2>
+          <ul id="changelog"></ul>
+        </section>
+      </div>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>
