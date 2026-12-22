@@ -24,9 +24,29 @@ No programming knowledge needed.
 
 **Problems?** Check the terminal message. Usually the `app.asar` path is wrong or Node.js isn't found (reopen the terminal after installing it). Saves from another game version import with a warning; corrupt, edited or demo saves are rejected.
 
+## Build it (Mac)
+
+Not yet tried on a real Mac.
+
+1. Install the game on Steam (this build is for v0.9782).
+2. Install the LTS version of [Node.js](https://nodejs.org) (20 or newer) with the default options.
+3. On GitHub, click **Code → Download ZIP** and double-click it to unzip.
+4. Open the Terminal app, type `cd ` (with the space), drag the unzipped folder onto the window and press Enter.
+5. Run these one at a time:
+   ```
+   npm install
+   npm run extract
+   npm run build:app
+   open -a "Google Chrome" dist/index.html
+   ```
+   For Firefox, use `open -a Firefox dist/index.html`. Safari is untested.
+6. Click the open button, press **⌘⇧G**, paste `~/Library/Application Support/Rejected Draft/saves/steam/` and choose your save, `slot-N.json`.
+
+**Game not found?** (for example, your Steam library is on another drive) In Steam, right-click the game → **Manage → Browse local files**. Right-click the game app → **Show Package Contents**, then open `Contents/Resources`. Type `npm run extract -- --asar ` in Terminal, drag `app.asar` onto the window and press Enter.
+
 ## After a game update
 
-Repeat steps 5, 7 and 8. A "missing binding" error means the game's internal names changed: update the name it lists in `scripts/patch-chunks.mjs`.
+On Windows, repeat steps 5, 7 and 8. On a Mac, repeat step 5. A "missing binding" error means the game's internal names changed: update the name it lists in `scripts/patch-chunks.mjs`.
 
 ## Features
 
