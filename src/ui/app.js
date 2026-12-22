@@ -146,8 +146,13 @@ async function handleFile(file, handle) {
   }
 }
 // Where the browser allows it, keep a handle to the chosen file so Re-import can read it again without a new pick.
+// Chrome's file-handle picker refuses anything under ~/Library, where Mac saves live.
+const IS_MAC = /Mac/.test(navigator.platform);
+if (IS_MAC)
+  $("savePath").innerHTML =
+    "Saves live in <code>~/Library/Application Support/Rejected Draft/saves/steam/</code><br>Library is hidden: in the file dialog press ⌘⇧G and paste that path.";
 $("pickBtn").onclick = async () => {
-  if (window.showOpenFilePicker) {
+  if (!IS_MAC && window.showOpenFilePicker) {
     try {
       const [h] = await window.showOpenFilePicker({
         types: [
@@ -162,6 +167,7 @@ $("pickBtn").onclick = async () => {
       if (e?.name === "AbortError") return;
     }
   }
+  $("file").value = ""; // so that picking the same file again still loads it
   $("file").click();
 };
 $("reimportBtn").onclick = async () => {

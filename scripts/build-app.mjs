@@ -44,6 +44,7 @@ export async function buildApp({ outDir = path.join(ROOT, "dist") } = {}) {
 
   let commit = "unknown";
   try {
+    if (!fs.existsSync(path.join(ROOT, ".git"))) throw new Error("no git");
     commit = execSync("git rev-parse --short HEAD", { cwd: ROOT })
       .toString()
       .trim();
