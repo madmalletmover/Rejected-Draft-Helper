@@ -47,7 +47,7 @@ export function parseCombatLog(text) {
         n: Number(lines[i]),
         t: parseFloat(lines[i + 1]),
         source: lines[i + 2],
-        text: lines[i + 3],
+        text: lines[i + 3].replaceAll(" | ", ""),
       });
       i += 3;
     }
